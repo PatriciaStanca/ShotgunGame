@@ -1,0 +1,182 @@
+﻿@page "/"
+
+@using ShotgunBlazor.GameLogic
+@using ShotgunBlazor.GameLogic.AI
+@using ShotgunBlazor.Components
+@inject IJSRuntime JS
+
+<h1>Shotgun: Blazor Edition</h1>
+
+<!-- Full-width scene background -->
+<div class="scene" style="--scene-bg: url('/assets/bg/city_1.png')">
+
+    <!-- PLAYER (left) -->
+    <ErrorBoundary>
+        <ChildContent>
+            <FighterSprite
+                Name="@player.Name"
+                Ammo="@player.Ammo"
+                IsCpu="false"
+                CurrentAction="@playerPendingAction"
+                Idle="/assets/sprites/player/Idle.png"
+                Shoot="/assets/sprites/player/Shoot.png"
+                Reload="/assets/sprites/player/Reload.png"
+                Block="/assets/sprites/player/Block.png"
+                MuzzleFlash="/assets/sprites/muzzle.png"
+                ActionLabel="@LabelFor(playerPendingAction)" />
+        </ChildContent>
+        <ErrorContent>
+            <div class="log">Player sprite failed to render.</div>
+        </ErrorContent>
+    </ErrorBoundary>
+
+    <div class="vs">VS</div>
+
+    <!-- CPU (right) -->
+    <ErrorBoundary>
+        <ChildContent>
+            <FighterSprite
+                Name="@cpu.Name"
+                Ammo="@cpu.Ammo"
+                IsCpu="true"
+                CurrentAction="@cpuPendingAction"
+                Idle="/assets/sprites/cpu/Idle.png"
+                Shoot="/assets/sprites/cpu/Shoot.png"
+                Reload="/assets/sprites/cpu/Reload.png"
+                Block="/assets/sprites/cpu/Block.png"
+                MuzzleFlash="/assets/sprites/muzzle.png"
+                ActionLabel="@LabelFor(cpuPendingAction)" />
+        </ChildContent>
+        <ErrorContent>
+            <div class="log">CPU sprite failed to render.</div>
+        </ErrorContent>
+    </ErrorBoundary>
+</div>
+
+@if (!gameOver)
+{
+    <div class="actions">
+        <button class="btn btn-secondary" @onclick="() => PlayTurn(ActionType.Ladda)">Load</button>
+        <button class="btn btn-warning"  @onclick="() => PlayTurn(ActionType.Blocka)">Block</button>
+        <button class="btn btn-primary"  @onclick="() => PlayTurn(ActionType.Skjuta)"  disabled="@(!player.CanShoot)">Shoot</button>
+        <button class="btn btn-danger"   @onclick="() => PlayTurn(ActionType.Shotgun)" disabled="@(!player.CanShotgun)">Shotgun</button>
+    </div>
+}
+
+<div class="log">
+    <strong>Last round:</strong> @lastRound
+</div>
+
+@if (message is not null)
+{
+    <div class="log">@message</div>
+}
+
+@if (gameOver)
+{
+    <div class="overlay">
+        <div class="modal">
+            <h2>@(winner == player.Name ? "You won" : "CPU won")</h2>
+            <p>@endReason</p>
+            <button class="btn btn-success" @onclick="Restart">Play again</button>
+        </div>
+    </div>
+}
+
+@code {
+    private Player player = new("You", true);
+    private Player cpu    = new("CPU", false);
+    private BasicAi ai    = new();
+
+    private bool gameOver = false;
+    private string winner = "";
+    private string? message;
+    private string endReason = "";
+    private string lastRound = "Waiting for the first round…";
+    private readonly Random rng = new();
+
+    private ActionType? playerPendingAction;
+    private ActionType? cpuPendingAction;
+
+    private static string Label(ActionType a) => a switch
+    {
+        ActionType.Ladda   => "Load",
+        ActionType.Blocka  => "Block",
+        ActionType.Skjuta  => "Shoot",
+        ActionType.Shotgun => "Shotgun",
+        _ => a.ToString()
+    };
+    private string LabelFor(ActionType? a) => a is null ? "" : Label(a.Value);
+
+    private async Task PlayTurn(ActionType playerAction)
+    {
+        if (gameOver) return;
+
+        var cpuAction = ai.Choose(cpu, player, rng);
+
+        playerPendingAction = playerAction;
+        cpuPendingAction    = cpuAction;
+        StateHasChanged();
+        await Task.Delay(450);
+
+        lastRound = $"{player.Name} chose {Label(playerAction)}, {cpu.Name} chose {Label(cpuAction)}";
+        message   = ApplyRules(playerAction, cpuAction, out bool ended, out string reason, out string winName);
+
+        if (ended) { gameOver = true; winner = winName; endReason = reason; }
+
+        ai.ObserveOpponent(playerAction);
+
+        playerPendingAction = null;
+        cpuPendingAction    = null;
+        StateHasChanged();
+    }
+
+    private string ApplyRules(ActionType p1, ActionType p2, out bool ended, out string reason, out string winName)
+    {
+        ended = false; reason = ""; winName = "";
+
+        if (p1 == ActionType.Skjuta  && !player.CanShoot)    p1 = ActionType.Blocka;
+        if (p2 == ActionType.Skjuta  && !cpu.CanShoot)       p2 = ActionType.Blocka;
+        if (p1 == ActionType.Shotgun && !player.CanShotgun)  p1 = ActionType.Blocka;
+        if (p2 == ActionType.Shotgun && !cpu.CanShotgun)     p2 = ActionType.Blocka;
+
+        if (p1 == ActionType.Shotgun && p2 != ActionType.Shotgun)
+        { ended = true; winName = player.Name; reason = "You used Shotgun."; return "Player used Shotgun — instant win."; }
+        if (p2 == ActionType.Shotgun && p1 != ActionType.Shotgun)
+        { ended = true; winName = cpu.Name; reason = "CPU used Shotgun."; return "CPU used Shotgun — instant win."; }
+        if (p1 == ActionType.Shotgun && p2 == ActionType.Shotgun)
+        { player.RemoveAmmo(); cpu.RemoveAmmo(); return "Both used Shotgun — both lose 1 ammo."; }
+
+        if (p1 == ActionType.Ladda && p2 == ActionType.Ladda)
+        { player.AddAmmo(); cpu.AddAmmo(); return "Both load: +1 ammo each."; }
+        if (p1 == ActionType.Ladda && p2 == ActionType.Blocka)
+        { player.AddAmmo(); return "You load while CPU blocks: you gain +1 ammo."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Ladda)
+        { cpu.AddAmmo(); return "CPU loads while you block: CPU gains +1 ammo."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Blocka)
+        { return "Both block — nothing happens."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Blocka)
+        { player.RemoveAmmo(); return "You shoot but are blocked — you lose 1 ammo."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Skjuta)
+        { cpu.RemoveAmmo(); return "CPU shoots but is blocked — CPU loses 1 ammo."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Skjuta)
+        { player.RemoveAmmo(); cpu.RemoveAmmo(); return "Both shoot — both lose 1 ammo."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Ladda)
+        { ended = true; winName = player.Name; reason = "You shot while CPU was loading."; return "You shoot while CPU loads — you win."; }
+        if (p1 == ActionType.Ladda && p2 == ActionType.Skjuta)
+        { ended = true; winName = cpu.Name; reason = "CPU shot while you were loading."; return "CPU shoots while you load — CPU wins."; }
+
+        return "No rule matched.";
+    }
+
+    private void Restart()
+    {
+        player = new("You", true);
+        cpu    = new("CPU", false);
+        ai     = new();
+        gameOver = false; winner = ""; endReason = ""; message = null;
+        lastRound = "New match — good luck!";
+        playerPendingAction = null; cpuPendingAction = null;
+        StateHasChanged();
+    }
+}

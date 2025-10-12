@@ -1,0 +1,18 @@
+@namespace ShotgunBlazor.Components
+@using Microsoft.AspNetCore.Components
+
+<div class="ammo-icons" aria-label="ammo">
+    @for (int i = 0; i < Max; i++)
+    {
+        bool filled = i < CountClamped;
+        <svg viewBox="0 0 24 24" class="@(filled ? "filled" : "empty")" role="img" aria-hidden="true">
+            <path d="M12 2c2 2 3 5 3 8v9a3 3 0 0 1-3 3 3 3 0 0 1-3-3V10c0-3 1-6 3-8zM9 10h6" />
+        </svg>
+    }
+</div>
+
+@code {
+    [Parameter] public int Count { get; set; }
+    [Parameter] public int Max { get; set; } = 3;
+    private int CountClamped => Math.Clamp(Count, 0, Max);
+}

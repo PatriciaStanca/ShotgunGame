@@ -1,0 +1,57 @@
+@namespace ShotgunBlazor.Components
+@using Microsoft.AspNetCore.Components.Web
+@using ShotgunBlazor.GameLogic
+@using System.Collections.Generic
+
+<div class="fighter @(IsCpu ? "cpu" : "you")">
+    <img class="char @CssActionClass" src="@CurrentSprite" alt="@Name" loading="eager" decoding="async" />
+
+    @if (ShowMuzzle)
+    {
+        <img class="muzzle" src="@MuzzleFlash" alt="" />
+    }
+
+    <div class="hud">
+        <div class="name">@Name</div>
+        <div class="ammo">Ammo: <strong>@Ammo</strong></div>
+        <ShotgunBlazor.Components.AmmoBar Count="@Ammo" Max="3" />
+        @if (!string.IsNullOrWhiteSpace(ActionLabel))
+        {
+            <div class="action">@ActionLabel</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "Soldier";
+    [Parameter] public bool IsCpu { get; set; }
+    [Parameter] public int Ammo { get; set; }
+    [Parameter] public ActionType? CurrentAction { get; set; }
+    [Parameter] public string? ActionLabel { get; set; }
+
+    [Parameter] public string Idle   { get; set; } = "/assets/sprites/player/Idle.png";
+    [Parameter] public string Shoot  { get; set; } = "/assets/sprites/player/Shoot.png";
+    [Parameter] public string Reload { get; set; } = "/assets/sprites/player/Reload.png";
+    [Parameter] public string Block  { get; set; } = "/assets/sprites/player/Block.png";
+    [Parameter] public string MuzzleFlash { get; set; } = "/assets/sprites/muzzle.png";
+
+    private string CurrentSprite => (CurrentAction ?? ActionType.Blocka) switch
+    {
+        ActionType.Skjuta  => Shoot,
+        ActionType.Shotgun => Shoot,
+        ActionType.Ladda   => Reload,
+        ActionType.Blocka  => Block,
+        _ => Idle
+    };
+
+    private bool ShowMuzzle => CurrentAction is ActionType.Skjuta or ActionType.Shotgun;
+
+    private string CssActionClass => (CurrentAction ?? ActionType.Blocka) switch
+    {
+        ActionType.Skjuta  => "act-shoot",
+        ActionType.Shotgun => "act-shoot",
+        ActionType.Ladda   => "act-reload",
+        ActionType.Blocka  => "act-block",
+        _ => ""
+    };
+}

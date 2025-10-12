@@ -1,0 +1,135 @@
+@page "/arena"
+@inject IJSRuntime JS
+@using ShotgunBlazor.GameLogic
+@using ShotgunBlazor.GameLogic.AI
+
+<h3>Shotgun Arena</h3>
+
+<canvas @ref="canvasRef" width="900" height="320"
+        style="border:1px solid #333; border-radius:8px; max-width:100%;"></canvas>
+
+@if (!gameOver)
+{
+    <div class="actions" style="margin-top:.5rem">
+        <button class="btn btn-secondary" @onclick="() => PlayTurn(ActionType.Ladda)">Load</button>
+        <button class="btn btn-warning"  @onclick="() => PlayTurn(ActionType.Blocka)">Block</button>
+        <button class="btn btn-primary"   @onclick="() => PlayTurn(ActionType.Skjuta)"  disabled="@(!player.CanShoot)">Shoot</button>
+        <button class="btn btn-danger"    @onclick="() => PlayTurn(ActionType.Shotgun)" disabled="@(!player.CanShotgun)">Shotgun</button>
+    </div>
+}
+<div class="log"><strong>Last round:</strong> @lastRound</div>
+
+@if (gameOver)
+{
+    <div class="alert alert-info mt-2">
+        <strong>@(winner == player.Name ? "You won!" : "CPU won")</strong> — @endReason
+        <button class="btn btn-success btn-sm ms-2" @onclick="Restart">Play again</button>
+    </div>
+}
+
+@code{
+    private ElementReference canvasRef;
+
+    private Player player = new("You", true);
+    private Player cpu = new("CPU", false);
+    private BasicAi ai = new();
+    private readonly Random rng = new();
+
+    private bool gameOver;
+    private string winner = "";
+    private string endReason = "";
+    private string? message;
+    private string lastRound = "Waiting…";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await JS.InvokeVoidAsync("arena.init", canvasRef);
+        await JS.InvokeVoidAsync("arena.update", player.Ammo, cpu.Ammo);
+    }
+
+    private async Task PlayTurn(ActionType playerAction)
+    {
+        if (gameOver) return;
+
+        var cpuAction = ai.Choose(cpu, player, rng);
+
+        // Canvas-animation av drag
+        await JS.InvokeVoidAsync("arena.round", Label(playerAction), Label(cpuAction));
+
+        // Text/logik enligt reglerna
+        lastRound = $"{player.Name} chose {Label(playerAction)}, {cpu.Name} chose {Label(cpuAction)}";
+        message = ApplyRules(playerAction, cpuAction, out bool ended, out string reason, out string winName);
+
+        if (ended)
+        {
+            gameOver = true; winner = winName; endReason = reason;
+        }
+
+        ai.ObserveOpponent(playerAction);
+
+        // Uppdatera ammo på canvas
+        await JS.InvokeVoidAsync("arena.update", player.Ammo, cpu.Ammo);
+        StateHasChanged();
+    }
+
+    private static string Label(ActionType a) => a switch
+    {
+        ActionType.Ladda   => "Load",
+        ActionType.Blocka  => "Block",
+        ActionType.Skjuta  => "Shoot",
+        ActionType.Shotgun => "Shotgun",
+        _ => a.ToString()
+    };
+
+    private string ApplyRules(ActionType p1, ActionType p2, out bool ended, out string reason, out string winName)
+    {
+        ended = false; reason = ""; winName = "";
+
+        // Ogiltiga skott/shotgun justeras till Block
+        if (p1 == ActionType.Skjuta  && !player.CanShoot)    p1 = ActionType.Blocka;
+        if (p2 == ActionType.Skjuta  && !cpu.CanShoot)       p2 = ActionType.Blocka;
+        if (p1 == ActionType.Shotgun && !player.CanShotgun)  p1 = ActionType.Blocka;
+        if (p2 == ActionType.Shotgun && !cpu.CanShotgun)     p2 = ActionType.Blocka;
+
+        // Shotgun-fall
+        if (p1 == ActionType.Shotgun && p2 != ActionType.Shotgun)
+        { ended = true; winName = player.Name; reason = "You used Shotgun."; return "Player Shotgun — win."; }
+        if (p2 == ActionType.Shotgun && p1 != ActionType.Shotgun)
+        { ended = true; winName = cpu.Name;    reason = "CPU used Shotgun.";   return "CPU Shotgun — win."; }
+        if (p1 == ActionType.Shotgun && p2 == ActionType.Shotgun)
+        { player.RemoveAmmo(); cpu.RemoveAmmo(); return "Both Shotgun — both lose 1 ammo."; }
+
+        // Övriga regler
+        if (p1 == ActionType.Ladda && p2 == ActionType.Ladda)
+        { player.AddAmmo(); cpu.AddAmmo(); return "Both load: +1 ammo each."; }
+        if (p1 == ActionType.Ladda && p2 == ActionType.Blocka)
+        { player.AddAmmo(); return "You load while CPU blocks: +1 ammo for you."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Ladda)
+        { cpu.AddAmmo(); return "CPU loads while you block: +1 ammo for CPU."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Blocka)
+        { return "Both block — nothing happens."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Blocka)
+        { player.RemoveAmmo(); return "You shoot but CPU blocks — you lose 1 ammo."; }
+        if (p1 == ActionType.Blocka && p2 == ActionType.Skjuta)
+        { cpu.RemoveAmmo(); return "CPU shoots but you block — CPU loses 1 ammo."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Skjuta)
+        { player.RemoveAmmo(); cpu.RemoveAmmo(); return "Both shoot — both lose 1 ammo."; }
+        if (p1 == ActionType.Skjuta && p2 == ActionType.Ladda)
+        { ended = true; winName = player.Name; reason = "You shot while CPU was loading."; return "You win."; }
+        if (p1 == ActionType.Ladda && p2 == ActionType.Skjuta)
+        { ended = true; winName = cpu.Name;    reason = "CPU shot while you were loading."; return "CPU wins."; }
+
+        return "No rule matched.";
+    }
+
+    private async Task Restart()
+    {
+        player = new("You", true);
+        cpu = new("CPU", false);
+        ai = new();
+        gameOver = false; winner = ""; endReason = ""; message = null; lastRound = "New match — good luck!";
+        await JS.InvokeVoidAsync("arena.reset");
+        await JS.InvokeVoidAsync("arena.update", player.Ammo, cpu.Ammo);
+    }
+}
