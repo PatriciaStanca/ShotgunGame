@@ -57,6 +57,8 @@ mkdir -p wwwroot/assets/sprites/cpu
 ---
 
 ## Folder Structure
+
+```bash
 ShotgunGame/
 ├── Components/                 # Razor components (sprites, UI bits)
 ├── GameLogic/                  # Game rules & state
@@ -73,3 +75,4 @@ ShotgunGame/
 ├── Program.cs
 ├── ShotgunBlazor.csproj
 └── README.md
+```
