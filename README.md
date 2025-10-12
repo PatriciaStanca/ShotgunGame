@@ -35,11 +35,15 @@ It demonstrates understanding of:
 
 ---
 
-## ⚙️ Requirements
+## Requirements
 
 - **.NET SDK 9.0** (or the version defined in the project)
 -  A modern browser (WebAssembly enabled)
 
+Check your SDK:
+```bash
+dotnet --info
+```
 ---
 
 ## Get the Art (Required for Visuals)
@@ -50,10 +54,11 @@ It demonstrates understanding of:
   - Backgrounds: https://craftpix.net/freebies/free-city-backgrounds-pixel-art/
   - Soldier sprites: https://craftpix.net/freebies/free-soldier-sprite-sheets-pixel-art/
 - Create folders (case-sensitive):
+```bash
 mkdir -p wwwroot/assets/bg
 mkdir -p wwwroot/assets/sprites/player
 mkdir -p wwwroot/assets/sprites/cpu
-
+```
 ---
 
 ## Folder Structure
