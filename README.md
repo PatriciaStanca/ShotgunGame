@@ -46,14 +46,30 @@ It demonstrates understanding of:
 
 - Download free assets from CraftPix and copy PNGs into the paths below.
 
-Sources (download yourself):
-
-Backgrounds: https://craftpix.net/freebies/free-city-backgrounds-pixel-art/
-
-Soldier sprites: https://craftpix.net/freebies/free-soldier-sprite-sheets-pixel-art/
-
-Create folders (case-sensitive):
-
+- Sources (download yourself):
+  - Backgrounds: https://craftpix.net/freebies/free-city-backgrounds-pixel-art/
+  - Soldier sprites: https://craftpix.net/freebies/free-soldier-sprite-sheets-pixel-art/
+- Create folders (case-sensitive):
 mkdir -p wwwroot/assets/bg
 mkdir -p wwwroot/assets/sprites/player
 mkdir -p wwwroot/assets/sprites/cpu
+
+---
+
+## Folder Structure
+ShotgunGame/
+├── Components/                 # Razor components (sprites, UI bits)
+├── GameLogic/                  # Game rules & state
+├── Layout/                     # Main layout/navbar
+├── Pages/                      # Pages/routes
+├── wwwroot/
+│   ├── assets/
+│   │   ├── .keep               # Keeps the folder in git, but not the images
+│   │   ├── bg/                 # Background PNGs (ignored by git)
+│   │   └── sprites/            # Sprite PNGs (ignored by git)
+│   ├── css/app.css             # Styles (arena, labels, scaling)
+│   └── index.html
+├── App.razor
+├── Program.cs
+├── ShotgunBlazor.csproj
+└── README.md
