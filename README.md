@@ -59,6 +59,26 @@ mkdir -p wwwroot/assets/bg
 mkdir -p wwwroot/assets/sprites/player
 mkdir -p wwwroot/assets/sprites/cpu
 ```
+
+```bash
+wwwroot/
+  assets/
+    .keep
+    bg/
+      city_1.png
+    sprites/
+      player/
+        Idle.png
+        Shoot.png
+        Reload.png
+        Block.png
+      cpu/
+        Idle.png
+        Shoot.png
+        Reload.png
+        Block.png
+```
+
 ---
 
 ## Folder Structure
