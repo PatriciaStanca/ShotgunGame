@@ -1,11 +1,11 @@
-# 🔫 Shotgun Game in Blazor (WebAssembly)
+# Shotgun Game in Blazor (WebAssembly)
 
 A simple web-based **turn-based “Shotgun” duel** where you play against the CPU.  
 Built with **C#**, **.NET**, and **Blazor WebAssembly**.
 
 ---
 
-## ℹ️ About the Project
+## About the Project
 
 This project was developed as a school assignment.  
 The goal was to implement a minimal turn-based game with a clean UI and simple logic.
@@ -17,14 +17,14 @@ It demonstrates understanding of:
 - basic CSS layout & layering (background, sprites, labels)
 - static asset handling in web apps
 
-> 🖼 **Important (Licensing):**  
+> **Important (Licensing):**  
 > Game art (backgrounds & sprites) is **not stored in this repo**.  
 > You must **download them yourself** and place PNGs in `wwwroot/assets/` (instructions below).  
 > The repository only tracks a `.keep` file to keep the folders—no images are included.
 
 ---
 
-## 🎮 How to Play
+## How to Play
 
 - Each round you and the CPU secretly choose one action:
   - 🔫 **Shoot** – requires ammo (you must have reloaded earlier).
@@ -37,9 +37,27 @@ It demonstrates understanding of:
 
 ## ⚙️ Requirements
 
-- ✅ **.NET SDK 9.0** (or the version defined in the project)
-- ✅ A modern browser (WebAssembly enabled)
+- **.NET SDK 9.0** (or the version defined in the project)
+-  A modern browser (WebAssembly enabled)
 
 Check your SDK:
 ```bash
 dotnet --info
+
+---
+
+## Get the Art (Required for Visuals)
+
+- Download free assets from CraftPix and copy PNGs into the paths below.
+
+Sources (download yourself):
+
+Backgrounds: https://craftpix.net/freebies/free-city-backgrounds-pixel-art/
+
+Soldier sprites: https://craftpix.net/freebies/free-soldier-sprite-sheets-pixel-art/
+
+Create folders (case-sensitive):
+
+mkdir -p wwwroot/assets/bg
+mkdir -p wwwroot/assets/sprites/player
+mkdir -p wwwroot/assets/sprites/cpu
