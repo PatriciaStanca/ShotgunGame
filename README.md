@@ -26,12 +26,24 @@ It demonstrates understanding of:
 
 ## How to Play
 
-- Each round you and the CPU secretly choose one action:
-  - 🔫 **Shoot** – requires ammo (you must have reloaded earlier).
-  - 🔄 **Reload** – +1 ammo.
-  - 🛡 **Block** – protects you from a shot this round.
-- A shot that isn’t blocked **wins the game**.
-- UI shows **U** (you) and **CPU** labels above the fighters, plus last actions.
+Each round you and the CPU choose one action (resolved simultaneously):
+
+- 🔄 **Reload** — Gain **+1 ammo**.
+- 🛡 **Block** — Protects you **this round** (doesn’t use ammo).
+- 🔫 **Shoot** — Spend **1 ammo** to shoot. You must have ≥1 ammo.
+- 💥 **Shotgun** — Spend **3 ammo** to fire a **shotgun blast**. This **beats anything** (even Block) and wins instantly.
+
+### Ammo rules
+- Start at **0 ammo**.
+- Reload: +1, Block: +0, Shoot: −1, Shotgun: −3.
+- You can’t go below 0 ammo (invalid moves aren’t allowed).
+
+### Round resolution (simultaneous)
+- **Shotgun**: if a player selects Shotgun with ≥3 ammo, that player **wins immediately**.
+- **Shoot vs Reload**: the shooter **wins** (reloader is hit).
+- **Shoot vs Block**: **no one is hit** (shot is blocked), shooter still spends 1 ammo.
+- **Shoot vs Shoot**: both fire; if neither is blocking, both are hit (implementation may treat as a draw or game over for both).
+- **Block vs Reload / Block vs Block / Reload vs Reload**: no one is hit, ammo updates accordingly.
 
 ---
 
