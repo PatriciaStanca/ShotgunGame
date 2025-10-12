@@ -40,10 +40,6 @@ It demonstrates understanding of:
 - **.NET SDK 9.0** (or the version defined in the project)
 -  A modern browser (WebAssembly enabled)
 
-Check your SDK:
-```bash
-dotnet --info
-
 ---
 
 ## Get the Art (Required for Visuals)
