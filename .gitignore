@@ -1,0 +1,41 @@
+cat > .gitignore << 'EOF'
+# Build outputs
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]64/
+[Aa][Rr][Mm]/
+
+# IDE / tooling
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+Thumbs.db
+.DS_Store
+
+# Node (if any)
+node_modules/
+
+# ASP.NET publish artifacts
+**/wwwroot/dist/
+**/publish/
+**/App_Data/
+
+# do not commit game art
+wwwroot/assets/**
+
+# Keep a marker so the folder exists in clones
+!wwwroot/assets/.keep
+EOF
